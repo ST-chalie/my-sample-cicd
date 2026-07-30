@@ -1,5 +1,5 @@
 name: hello #ワークフローの名前
-on: push　# ワークフローをトリガーするイベント
+on: push
 jobs: # ジョブの定義
   hello: # ジョブの名前
     runs-on: ubuntu-latest # ランナー

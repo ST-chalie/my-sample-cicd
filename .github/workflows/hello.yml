@@ -1,0 +1,8 @@
+name: hello #ワークフローの名前
+on: push　# ワークフローをトリガーするイベント
+jobs: # ジョブの定義
+  hello: # ジョブの名前
+    runs-on: ubuntu-latest # ランナー
+    steps: # ステップの定義
+      - run: echo "Hello, world!" # ステップ1: Hello, world!を出力
+      - uses: actions/checkout@v4 # ステップ2: リポジトリのコードをチェックアウト

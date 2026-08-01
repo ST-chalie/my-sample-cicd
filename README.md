@@ -6,6 +6,7 @@ React・TypeScript・Next.jsのSPAから、Spring Boot 4とDoma 3で構築した
 
 - フロントエンド: React 19 / TypeScript 6 / Next.js 16 / Vitest 4
 - バックエンド: Java 21 / Spring Boot 4.1.0 / Doma 3.11.1 / JUnit 5
+- E2E: TypeScript / Playwright / Cucumber.js
 - データベース: MySQL 8.4
 - 実行環境: Docker / Docker Compose
 
@@ -99,6 +100,30 @@ npm run dev
 
 フロントエンドだけをローカル起動する場合は、バックエンドを `http://localhost:8080` で起動してください。別URLを利用するときは `BACKEND_URL` を指定できます。
 
+## E2Eテスト
+
+`e2e` 配下に、PlaywrightとCucumber.jsを組み合わせたTypeScriptのシナリオテストを配置しています。画面操作はPage Object Modelで、タイトル画面、データ登録画面、登録データ表示画面ごとに分離しています。
+
+テストでは次の操作を実ブラウザで確認します。
+
+1. タイトル画面からデータ登録画面へ遷移
+2. シナリオ固有のユーザーデータを登録
+3. タイトル画面へ戻り、登録データ表示画面へ遷移
+4. 登録した全項目が一覧に表示されることを検証
+
+Docker Composeでアプリケーションを起動してから実行します。
+
+```bash
+docker compose up --build --detach
+
+cd e2e
+npm ci
+npx playwright install chromium
+npm test
+```
+
+接続先を変更する場合は `BASE_URL` を指定します。失敗時のスクリーンショットはCucumberレポートへ添付され、HTMLとJSONのレポートが `e2e/reports` に生成されます。
+
 ## CI
 
 GitHub Actionsで次を検証します。
@@ -106,4 +131,5 @@ GitHub Actionsで次を検証します。
 - JUnit 5によるバックエンド単体テスト
 - Vitestによるフロントエンド単体テスト
 - Next.js本番ビルド
-- Docker Composeの起動、初期データ取得、フロント経由のAPI登録
+- Docker Composeによるフロントエンド・バックエンド・MySQLのビルドと起動
+- Playwright＋Cucumber.jsによるE2Eテストとレポート保存

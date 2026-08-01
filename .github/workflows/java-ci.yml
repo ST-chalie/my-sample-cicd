@@ -47,19 +47,35 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
-  docker-smoke-test:
+  e2e-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs:
       - backend-unit-test
       - frontend-test-and-build
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Install E2E dependencies
+        working-directory: e2e
+        run: npm ci
+      - name: Type-check E2E sources
+        working-directory: e2e
+        run: npm run typecheck
+      - name: Install Chromium
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
       - name: Validate Compose configuration
         run: docker compose config
-      - name: Start frontend, backend, and MySQL
+      - name: Build and start application
         run: docker compose up --build --detach
-      - name: Verify frontend and initial data
+      - name: Wait for application
         run: |
           for attempt in {1..60}; do
             if curl --fail --silent http://localhost:3000 | grep --quiet "ユーザー管理" \
@@ -69,14 +85,19 @@ jobs:
             sleep 2
           done
           exit 1
-      - name: Verify API registration
-        run: |
-          curl --fail --silent \
-            --request POST \
-            --header "Content-Type: application/json" \
-            --data '{"name":"CI User","age":30,"phoneNumber":"070-1111-2222","birthDate":"19960101"}' \
-            http://localhost:3000/api/users |
-            grep --quiet "070-1111-2222"
+      - name: Run Cucumber E2E test
+        working-directory: e2e
+        env:
+          BASE_URL: http://localhost:3000
+        run: npm test
+      - name: Upload Cucumber reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cucumber-reports
+          path: e2e/reports
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Show container logs
         if: always()
         run: docker compose logs

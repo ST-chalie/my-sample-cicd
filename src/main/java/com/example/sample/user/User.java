@@ -1,5 +1,6 @@
 package com.example.sample.user;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import org.seasar.doma.Column;
@@ -19,19 +20,38 @@ public class User {
 
     private String name;
 
-    private String email;
+    private Integer age;
 
-    @Column(name = "created_at")
-    private LocalDateTime createdAt;
+    @Column(name = "phone_number")
+    private String phoneNumber;
+
+    @Column(name = "birth_date")
+    private LocalDate birthDate;
+
+    @Column(name = "registered_at", insertable = false, updatable = false)
+    private LocalDateTime registeredAt;
+
+    @Column(name = "updated_at", insertable = false, updatable = false)
+    private LocalDateTime updatedAt;
 
     public User() {
     }
 
-    public User(Long id, String name, String email, LocalDateTime createdAt) {
+    public User(
+            Long id,
+            String name,
+            Integer age,
+            String phoneNumber,
+            LocalDate birthDate,
+            LocalDateTime registeredAt,
+            LocalDateTime updatedAt) {
         this.id = id;
         this.name = name;
-        this.email = email;
-        this.createdAt = createdAt;
+        this.age = age;
+        this.phoneNumber = phoneNumber;
+        this.birthDate = birthDate;
+        this.registeredAt = registeredAt;
+        this.updatedAt = updatedAt;
     }
 
     public Long getId() {
@@ -50,19 +70,43 @@ public class User {
         this.name = name;
     }
 
-    public String getEmail() {
-        return email;
+    public Integer getAge() {
+        return age;
     }
 
-    public void setEmail(String email) {
-        this.email = email;
+    public void setAge(Integer age) {
+        this.age = age;
     }
 
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
+    public String getPhoneNumber() {
+        return phoneNumber;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
+    public void setPhoneNumber(String phoneNumber) {
+        this.phoneNumber = phoneNumber;
+    }
+
+    public LocalDate getBirthDate() {
+        return birthDate;
+    }
+
+    public void setBirthDate(LocalDate birthDate) {
+        this.birthDate = birthDate;
+    }
+
+    public LocalDateTime getRegisteredAt() {
+        return registeredAt;
+    }
+
+    public void setRegisteredAt(LocalDateTime registeredAt) {
+        this.registeredAt = registeredAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 }

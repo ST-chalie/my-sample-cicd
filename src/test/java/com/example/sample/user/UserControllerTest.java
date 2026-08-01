@@ -36,7 +36,10 @@ class UserControllerTest {
                 new UserResponse(
                         10L,
                         "Taro Yamada",
-                        "taro@example.com",
+                        29,
+                        "090-1234-5678",
+                        "19960810",
+                        LocalDateTime.of(2026, 8, 1, 12, 0),
                         LocalDateTime.of(2026, 8, 1, 12, 0)));
 
         mockMvc.perform(post("/api/users")
@@ -44,12 +47,16 @@ class UserControllerTest {
                         .content("""
                                 {
                                   "name": "Taro Yamada",
-                                  "email": "taro@example.com"
+                                  "age": 29,
+                                  "phoneNumber": "090-1234-5678",
+                                  "birthDate": "19960810"
                                 }
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(10))
                 .andExpect(jsonPath("$.name").value("Taro Yamada"))
-                .andExpect(jsonPath("$.email").value("taro@example.com"));
+                .andExpect(jsonPath("$.age").value(29))
+                .andExpect(jsonPath("$.phoneNumber").value("090-1234-5678"))
+                .andExpect(jsonPath("$.birthDate").value("19960810"));
     }
 }

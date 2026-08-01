@@ -1,0 +1,9 @@
+name: Schedule #ワークフローの名前
+on:
+    schedule: # 定期実行の定義
+        - cron: '*/15 * * * *' # 15分ごとに実行するCron式
+jobs: # ジョブの定義
+  hello: # ジョブの名前
+    runs-on: ubuntu-latest # ランナー
+    steps: # ステップの定義
+      - run: date # ステップ1: 現在の日付と時刻を出力

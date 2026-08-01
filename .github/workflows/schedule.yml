@@ -1,7 +1,7 @@
 name: Schedule #ワークフローの名前
 on:
-    schedule: # 定期実行の定義
-        - cron: '*/15 * * * *' # 15分ごとに実行するCron式
+  schedule: # 定期実行の定義
+    - cron: '*/15 * * * *' # 15分ごとに実行するCron式
 jobs: # ジョブの定義
   run: # ジョブの名前
     runs-on: ubuntu-latest # ランナー

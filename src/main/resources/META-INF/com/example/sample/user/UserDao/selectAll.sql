@@ -1,7 +1,10 @@
 SELECT
     id,
     name,
-    email,
-    created_at
+    age,
+    phone_number,
+    birth_date,
+    registered_at,
+    updated_at
 FROM users
 ORDER BY id

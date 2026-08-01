@@ -1,84 +1,109 @@
-# Spring Boot 4 + Doma 3 + MySQL Sample
+# React / Next.js + Spring Boot / Doma 3 Sample
 
-Spring Boot 4とDoma 3を使い、JSONで受け取ったユーザー情報をMySQLへ登録する最小サンプルです。
-Docker Composeの初回起動時にテーブルを作成し、確認用データを2件登録します。
+React・TypeScript・Next.jsのSPAから、Spring Boot 4とDoma 3で構築したAPIを通してMySQLへユーザー情報を登録・表示するサンプルです。Docker Composeの初回起動時にテーブル作成とテストデータ2件の登録も行います。
 
 ## 使用技術
 
-- Java 21
-- Spring Boot 4.1.0
-- Doma 3.11.1 / Doma Spring Boot 3.0.0
-- MySQL 8.4
-- Maven
-- Docker / Docker Compose
+- フロントエンド: React 19 / TypeScript 6 / Next.js 16 / Vitest 4
+- バックエンド: Java 21 / Spring Boot 4.1.0 / Doma 3.11.1 / JUnit 5
+- データベース: MySQL 8.4
+- 実行環境: Docker / Docker Compose
 
-## 起動方法
+## 画面
 
-~~~bash
+- タイトル画面: データ登録・登録データ表示のメニュー
+- データ登録画面: 名前、年齢、電話番号、生年月日（YYYYMMDD）の入力と登録
+- 登録データ表示画面: DBに保存された全項目の表形式表示
+
+登録画面の送信ボタンは、全項目を入力した場合だけ有効になります。
+
+## Dockerで起動
+
+```bash
 docker compose up --build
-~~~
+```
 
-起動後、アプリケーションは http://localhost:8080、MySQLは localhost:3306 で待ち受けます。
-Dockerイメージのビルド中に mvn clean package が実行されるため、単体テストも同時に実行されます。
+起動後は次のURLを利用できます。
+
+| 対象            | URL                             |
+| --------------- | ------------------------------- |
+| フロントエンド  | http://localhost:3000           |
+| バックエンドAPI | http://localhost:8080/api/users |
+| MySQL           | localhost:3306                  |
+
+フロントエンドの `/api/users` はNext.js Route Handlerがバックエンドへ中継します。
 
 ## API
 
 ### ユーザー登録
 
-~~~bash
+```bash
 curl -i -X POST http://localhost:8080/api/users \
   -H 'Content-Type: application/json' \
-  -d '{"name":"Taro Yamada","email":"taro@example.com"}'
-~~~
+  -d '{"name":"山田 太郎","age":29,"phoneNumber":"090-1234-5678","birthDate":"19960810"}'
+```
 
 レスポンス例:
 
-~~~json
+```json
 {
   "id": 3,
-  "name": "Taro Yamada",
-  "email": "taro@example.com",
-  "createdAt": "2026-08-01T12:00:00.000000"
+  "name": "山田 太郎",
+  "age": 29,
+  "phoneNumber": "090-1234-5678",
+  "birthDate": "19960810",
+  "registeredAt": "2026-08-01T12:00:00",
+  "updatedAt": "2026-08-01T12:00:00"
 }
-~~~
+```
 
-### 登録済みユーザーの確認
+### 登録済みユーザーの取得
 
-~~~bash
+```bash
 curl http://localhost:8080/api/users
-~~~
-
-初回起動時には次のデータが登録されています。
-
-- Sample User / sample@example.com
-- Doma User / doma@example.com
+```
 
 ## DB初期化
 
-MySQL公式イメージが初回起動時に次のSQLを順番に実行します。
+MySQL公式イメージがデータボリュームの初回作成時に、次のSQLを順番に実行します。
 
-1. docker/mysql/init/001-schema.sql: usersテーブルを作成
-2. docker/mysql/init/002-data.sql: テストデータを登録
+1. `docker/mysql/init/001-schema.sql`: `users` テーブルを作成
+2. `docker/mysql/init/002-data.sql`: テストデータを2件登録
 
-初期化SQLはMySQLのデータボリュームが空の場合だけ実行されます。SQLを変更して再実行する場合は、次のコマンドでボリュームを削除してから起動してください。
+`users` テーブルには、ID、名前、年齢、電話番号、生年月日、登録日、更新日を保存します。IDは自動採番、登録日・更新日はMySQLの `CURRENT_TIMESTAMP` が初期値です。
 
-~~~bash
-docker compose down -v
+初期化SQLを再実行するときは、データボリュームを削除してから起動します。
+
+```bash
+docker compose down --volumes
 docker compose up --build
-~~~
+```
 
-## 単体テスト
+## ローカル開発と単体テスト
 
-JDK 21とMavenがローカルにある場合は次のコマンドで実行できます。
+バックエンド:
 
-~~~bash
+```bash
 mvn test
-~~~
+mvn spring-boot:run
+```
 
-- UserControllerTest: POSTされたJSONとHTTP 201レスポンスを確認
-- UserServiceTest: Doma DAOのinsert呼び出しとレスポンス変換を確認
+フロントエンド:
+
+```bash
+cd frontend
+npm ci
+npm test
+npm run dev
+```
+
+フロントエンドだけをローカル起動する場合は、バックエンドを `http://localhost:8080` で起動してください。別URLを利用するときは `BACKEND_URL` を指定できます。
 
 ## CI
 
-Java CIワークフローでは、Java 21で単体テストを実行した後、Docker ComposeでアプリとMySQLを起動します。
-初期データの取得とPOST APIによる新規登録までをスモークテストで確認します。
+GitHub Actionsで次を検証します。
+
+- JUnit 5によるバックエンド単体テスト
+- Vitestによるフロントエンド単体テスト
+- Next.js本番ビルド
+- Docker Composeの起動、初期データ取得、フロント経由のAPI登録

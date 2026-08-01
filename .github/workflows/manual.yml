@@ -1,12 +1,12 @@
 name: Manual #ワークフローの名前
 on:
-workflow_dispatch: # 手動トリガーの定義
-  inputs: # 入力パラメータの定義
-    greeting: # 入力パラメータの名前
-      type: string # 入力パラメータの型
-      description: A cheerful word # 入力パラメータの説明
-      required: true # 入力パラメータが必須であることを指定
-      default: Hello # 入力パラメータのデフォルト値
+  workflow_dispatch: # 手動トリガーの定義
+    inputs: # 入力パラメータの定義
+      greeting: # 入力パラメータの名前
+        type: string # 入力パラメータの型
+        description: A cheerful word # 入力パラメータの説明
+        required: true # 入力パラメータが必須であることを指定
+        default: Hello # 入力パラメータのデフォルト値
 jobs: # ジョブの定義
   run: # ジョブの名前
     runs-on: ubuntu-latest # ランナー

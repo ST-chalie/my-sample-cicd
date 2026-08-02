@@ -29,12 +29,14 @@
 | ------------------------------------ | -------------------------------------------------------------------------- |
 | `features/`                          | Gherkin形式のFeatureファイルを配置します。                                 |
 | `features/user-registration.feature` | 登録から一覧確認までの日本語シナリオです。                                 |
+| `src/config/environment.ts`          | `.env` を読み込み、環境変数の型変換と妥当性検証を行います。                |
 | `src/model/`                         | シナリオ内で使用するテストデータの型を定義します。                         |
 | `src/page-objects/`                  | 画面ごとの操作と検証をPage Object Modelとして定義します。                  |
 | `src/step-definitions/`              | Featureファイルの各ステップとPage Objectを結び付けます。                   |
 | `src/support/world.ts`               | ブラウザ、ページ、登録データをシナリオ内で共有します。                     |
 | `src/support/hooks.ts`               | シナリオ前後のブラウザ起動・終了と失敗時のスクリーンショットを制御します。 |
 | `reports/`                           | CucumberのHTML・JSONレポート出力先です。                                   |
+| `.env`                               | ヘッドレス、タイムゾーン、タイムアウト秒数を定義します。                   |
 | `cucumber.mjs`                       | Feature、Step Definition、レポート形式を指定するCucumber設定です。         |
 | `tsx-register.mjs`                   | CucumberからTypeScriptをES Modulesとして読み込むための設定です。           |
 | `tsconfig.json`                      | TypeScriptのコンパイル・型チェック設定です。                               |
@@ -64,6 +66,26 @@ node --version
 ```
 
 Node.js 20ではCucumber.js 13を起動できないため、Node.js 22を使用してください。
+
+## 環境変数
+
+`e2e/.env` にローカルとCIで共通利用する設定を定義します。`src/config/environment.ts` がNode.js標準の `process.loadEnvFile()` でファイルを読み込み、`process.env` から各設定を取得します。
+
+```dotenv
+HEADLESS=true
+TIMEZONE_ID=Asia/Tokyo
+DEFAULT_TIMEOUT_SECONDS=30
+```
+
+| 環境変数                  | 設定内容                                                         | 設定例       |
+| ------------------------- | ---------------------------------------------------------------- | ------------ |
+| `HEADLESS`                | `true` ならブラウザを表示せず、`false` なら画面を表示します。    | `true`       |
+| `TIMEZONE_ID`             | Playwrightのブラウザコンテキストに設定するIANAタイムゾーンです。 | `Asia/Tokyo` |
+| `DEFAULT_TIMEOUT_SECONDS` | Cucumberの1ステップあたりのデフォルトタイムアウト秒数です。      | `30`         |
+
+`HEADLESS` は `true` または `false`、`DEFAULT_TIMEOUT_SECONDS` は1以上の整数である必要があります。不正な値や未設定値がある場合は、テスト開始時にエラーで停止します。
+
+PowerShellなどで同名の環境変数を指定した場合は、`.env` より実行環境の値が優先されます。`.env` にはパスワードやトークンなどの秘密情報を記載しないでください。
 
 ## ローカル実行方法
 
@@ -125,17 +147,18 @@ docker compose down --volumes
 
 ## ブラウザを表示して実行する
 
-通常はヘッドレスモードで実行されるため、ブラウザ画面は表示されません。PowerShellで `HEADED=true` を指定すると画面を表示できます。
+通常は `.env` の `HEADLESS=true` によってヘッドレスモードで実行されるため、ブラウザ画面は表示されません。画面を表示する場合は `.env` を次のように変更します。
 
-```powershell
-$env:HEADED = "true"
-npm test
+```dotenv
+HEADLESS=false
 ```
 
-設定を解除する場合は次を実行します。
+ファイルを変更せず一時的に切り替える場合は、PowerShellで環境変数を上書きします。
 
 ```powershell
-Remove-Item Env:HEADED -ErrorAction SilentlyContinue
+$env:HEADLESS = "false"
+npm test
+Remove-Item Env:HEADLESS -ErrorAction SilentlyContinue
 ```
 
 ## レポート
@@ -155,7 +178,7 @@ Remove-Item Env:HEADED -ErrorAction SilentlyContinue
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `ERR_REQUIRE_ESM` が発生する            | `node --version` を確認し、Node.js 22へ切り替えてから `npm ci` を実行します。                                            |
 | `Executable doesn't exist` が発生する   | `npx playwright install chromium` を実行します。                                                                         |
-| ブラウザが表示されない                  | 通常はヘッドレス実行です。`$env:HEADED = "true"` を指定します。                                                          |
+| ブラウザが表示されない                  | `.env` の `HEADLESS=false`、または `$env:HEADLESS = "false"` を指定します。                                              |
 | `ECONNREFUSED` や画面遷移のタイムアウト | `docker compose ps` と `docker compose logs` で3サービスの起動状態を確認します。                                         |
 | ポートが使用中                          | `netstat -ano \| findstr :3000` などで使用プロセスを確認します。                                                         |
 | npm依存関係の不整合                     | `package.json` を変更していない場合は `npm ci` で復元します。変更した場合は `npm install` でロックファイルも更新します。 |

@@ -36,7 +36,7 @@ GitHub Actionsに付与する権限は `contents: read` のみです。
 4. `docker compose config` でCompose設定を検証
 5. `docker compose up --build --detach` でMySQL、バックエンド、フロントエンドをビルド・起動
 6. フロント画面と初期データ取得APIが応答するまで待機
-7. `BASE_URL=http://localhost:3000` を指定して `npm test` を実行
+7. `e2e/.env` からヘッドレス、タイムゾーン、タイムアウト設定を読み込み、`BASE_URL=http://localhost:3000` を指定して `npm test` を実行
 8. CucumberのHTML・JSONレポートを `cucumber-reports` Artifactとして7日間保存
 9. 成否にかかわらずコンテナログを出力し、コンテナとボリュームを削除
 

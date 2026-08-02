@@ -124,6 +124,8 @@ npm test
 
 接続先を変更する場合は `BASE_URL` を指定します。失敗時のスクリーンショットはCucumberレポートへ添付され、HTMLとJSONのレポートが `e2e/reports` に生成されます。
 
+フォルダ構成、Page Object Model、ヘッドレス／画面表示の切り替え、トラブルシューティングは [`e2e/README.md`](e2e/README.md) を参照してください。
+
 ## CI
 
 GitHub Actionsで次を検証します。
@@ -133,3 +135,5 @@ GitHub Actionsで次を検証します。
 - Next.js本番ビルド
 - Docker Composeによるフロントエンド・バックエンド・MySQLのビルドと起動
 - Playwright＋Cucumber.jsによるE2Eテストとレポート保存
+
+各ジョブ、実行順序、使用Action、失敗時の確認方法は [`.github/workflows/README.md`](.github/workflows/README.md) を参照してください。

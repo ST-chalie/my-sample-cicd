@@ -137,3 +137,9 @@ GitHub Actionsで次を検証します。
 - Playwright＋Cucumber.jsによるE2Eテストとレポート保存
 
 各ジョブ、実行順序、使用Action、失敗時の確認方法は [`.github/workflows/README.md`](.github/workflows/README.md) を参照してください。
+
+## Raspberry Pi 5へのデプロイ
+
+Actions画面から手動でデプロイワークフローを開始できます。`main` のビルド、単体テスト、E2Eがすべて成功した場合だけ、ARM64のself-hosted runnerを使用してRaspberry Pi 5へDocker Compose環境をデプロイします。
+
+スマートフォンからはTailscale Serve経由でアクセスします。Raspberry Pi、GitHub Actions runner、Environment secrets、Tailscaleの設定方法は [`deploy/README.md`](deploy/README.md) を参照してください。

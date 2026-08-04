@@ -1,0 +1,63 @@
+name: Home server deployment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-deployment-source:
+    name: validate-main-branch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Allow deployment from main only
+        run: |
+          if [[ "${GITHUB_REF}" != "refs/heads/main" ]]; then
+            echo "::error::Select the main branch when running this workflow."
+            exit 1
+          fi
+
+  ci:
+    name: build-unit-test-and-e2e
+    needs: validate-deployment-source
+    uses: ./.github/workflows/java-ci.yml
+
+  deploy:
+    name: deploy-home-server
+    needs: ci
+    runs-on: [self-hosted, linux, ARM64, home-server]
+    timeout-minutes: 30
+    environment: home-server
+    concurrency:
+      group: home-server-deployment
+      cancel-in-progress: false
+    env:
+      COMPOSE_PROJECT_NAME: my-sample-cicd-home
+      MYSQL_ROOT_PASSWORD: ${{ secrets.HOME_MYSQL_ROOT_PASSWORD }}
+      MYSQL_DATABASE: sample_db
+      MYSQL_USER: ${{ secrets.HOME_MYSQL_USER }}
+      MYSQL_PASSWORD: ${{ secrets.HOME_MYSQL_PASSWORD }}
+      MYSQL_BIND_ADDRESS: 127.0.0.1
+      BACKEND_BIND_ADDRESS: 127.0.0.1
+      FRONTEND_BIND_ADDRESS: 127.0.0.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate deployment environment
+        run: |
+          command -v docker
+          command -v curl
+          docker compose version
+          docker info >/dev/null
+
+          missing=0
+          for variable_name in MYSQL_ROOT_PASSWORD MYSQL_USER MYSQL_PASSWORD; do
+            if [[ -z "${!variable_name:-}" ]]; then
+              echo "::error::${variable_name} is not configured in the home-server environment."
+              missing=1
+            fi
+          done
+          exit "${missing}"
+      - name: Deploy application
+        run: ./scripts/deploy-home.sh

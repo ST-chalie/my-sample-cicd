@@ -1,13 +1,14 @@
 # GitHub Actionsワークフロー
 
-このディレクトリでは、バックエンドの単体テスト、フロントエンドの単体テストとビルド、Docker Compose上でのE2Eテストを自動実行します。
+このディレクトリでは、バックエンドの単体テスト、フロントエンドの単体テストとビルド、Docker Compose上でのE2Eテストを自動実行します。また、手動操作時に限り、全テスト成功後のRaspberry Pi 5へのデプロイを実行します。
 
 ## ファイル構成
 
-| ファイル      | 概要                                                               |
-| ------------- | ------------------------------------------------------------------ |
-| `java-ci.yml` | Java、フロントエンド、E2Eを検証するメインワークフローです。        |
-| `README.md`   | ワークフローの構成、各ジョブ、調査方法を説明するこのファイルです。 |
+| ファイル          | 概要                                                                    |
+| ----------------- | ----------------------------------------------------------------------- |
+| `java-ci.yml`     | Java、フロントエンド、E2Eを検証するメイン兼再利用可能ワークフローです。 |
+| `home-deploy.yml` | 全テスト成功後、Raspberry Pi 5へ手動デプロイするワークフローです。      |
+| `README.md`       | ワークフローの構成、各ジョブ、調査方法を説明するこのファイルです。      |
 
 ## 実行タイミング
 
@@ -15,8 +16,11 @@
 
 - `main`、`agent/**`、`feature/**` ブランチへのpush
 - Pull Requestの作成・更新
+- `home-deploy.yml` からの呼び出し
 
 GitHub Actionsに付与する権限は `contents: read` のみです。
+
+`home-deploy.yml` はActions画面の `workflow_dispatch` から手動実行した場合だけ動作します。`main` ブランチを選択した場合に、`java-ci.yml` の全ジョブを実行し、成功後にRaspberry Pi 5のself-hosted runnerへデプロイします。
 
 ## ジョブの実行順序
 
@@ -27,6 +31,18 @@ GitHub Actionsに付与する権限は `contents: read` のみです。
 | `backend-unit-test`       | Java 21をセットアップし、`mvn -B -ntp test` を実行します。                                    | JUnit 5のテストがすべて成功すること                                   |
 | `frontend-test-and-build` | Node.js 22で依存関係を復元し、VitestとNext.jsの本番ビルドを実行します。                       | `npm test` と `npm run build` が成功すること                          |
 | `e2e-test`                | Chromiumを導入し、Docker Composeでアプリをビルド・起動して、CucumberのE2Eテストを実行します。 | TypeScript型チェック、アプリ起動確認、E2Eシナリオがすべて成功すること |
+
+## 手動デプロイの実行順序
+
+| ジョブ                       | 実行環境                                 | 主な処理                                      |
+| ---------------------------- | ---------------------------------------- | --------------------------------------------- |
+| `validate-deployment-source` | GitHub-hosted Ubuntu runner              | 選択されたブランチが `main` であることを検証  |
+| `ci`                         | `java-ci.yml` のGitHub-hosted runner     | バックエンドUT、フロントエンドUT・ビルド、E2E |
+| `deploy`                     | Raspberry Pi 5のARM64 self-hosted runner | Docker Composeのビルド・起動とアプリ応答確認  |
+
+`deploy` は `ci` が成功した場合だけ実行されます。同時に複数のデプロイを開始しても、`home-server-deployment` concurrency groupにより1件ずつ処理されます。
+
+Raspberry Pi 5、runner、Secrets、Tailscaleの設定方法は [`deploy/README.md`](../../deploy/README.md) を参照してください。
 
 ## `e2e-test` の処理内容
 
@@ -55,6 +71,8 @@ GitHub Actionsに付与する権限は `contents: read` のみです。
 2. 失敗したジョブとステップを確認します。
 3. E2E失敗時は `Run Cucumber E2E test` と `Show container logs` を確認します。
 4. Actionsの実行結果にある `cucumber-reports` Artifactをダウンロードし、`cucumber-report.html` をブラウザで開きます。
+
+手動デプロイ失敗時は `deploy-home-server` ジョブを開き、`Validate deployment environment` または `Deploy application` を確認します。アプリが起動しない場合は、同ステップにComposeの状態と末尾200行のログが出力されます。
 
 E2E失敗時のスクリーンショットはCucumberレポートに添付されます。ローカルでの再現方法は [`e2e/README.md`](../../e2e/README.md) を参照してください。
 
